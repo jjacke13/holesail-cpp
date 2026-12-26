@@ -58,7 +58,16 @@ jobs:
             $name, $value = $part.Split(' ')
             if ($uv -notmatch "UV_VERSION_$name\s+$value\b") { throw 'Unexpected libuv version' }
           }
-          cmake --build build --target holesail --parallel
+          # Remove when pinned libudx passes Winsock's const char * on both MTU paths.
+          $io = 'build/_deps/hyperdht-src/deps/libudx/src/io_win.c'
+          $source = Get-Content $io -Raw
+          foreach ($option in 'IPV6_MTU_DISCOVER', 'IP_MTU_DISCOVER') {
+            $old = "$option, &val, sizeof(val)"
+            if (!$source.Contains($old)) { throw "Unexpected libudx source for $option" }
+            $source = $source.Replace($old, "$option, (const char *)&val, sizeof(val)")
+          }
+          Set-Content $io $source -NoNewline -Encoding utf8NoBOM
+          cmake --build build --target holesail --parallel -- -k 0
           if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 
       - name: Check architecture, system DLLs and CLI startup
