@@ -1,0 +1,24 @@
+{
+  "$comment": [
+    "Windows manifest pins libuv 1.51.0 and libsodium 1.0.22 to match HyperDHT v0.6.0.",
+    "CI fetches this exact builtin-baseline into the vcpkg checkout used by CMake."
+  ],
+  "name": "holesail-cpp",
+  "version": "0.2.3",
+  "dependencies": [
+    "libsodium",
+    "libuv"
+  ],
+  "builtin-baseline": "15b12b99a227d51e21c86dffd40385439eac87a0",
+  "overrides": [
+    {
+      "name": "libuv",
+      "version": "1.51.0"
+    },
+    {
+      "name": "libsodium",
+      "version": "1.0.22",
+      "port-version": 1
+    }
+  ]
+}

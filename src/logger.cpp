@@ -6,7 +6,7 @@
 
 #include <cstdio>
 #include <ctime>
-#include <sys/time.h>
+#include <uv.h>
 
 namespace holesail {
 namespace {
@@ -39,11 +39,15 @@ Logger::Logger(std::string prefix, bool enabled, Level min_level)
       clock_(&Logger::iso8601_now) {}
 
 std::string Logger::iso8601_now() {
-    struct timeval tv{};
-    gettimeofday(&tv, nullptr);
+    uv_timeval64_t tv{};
+    uv_gettimeofday(&tv);
     struct tm utc{};
     const time_t secs = tv.tv_sec;
+#ifdef _WIN32
+    gmtime_s(&utc, &secs);
+#else
     gmtime_r(&secs, &utc);
+#endif
     char buf[32];
     std::snprintf(buf, sizeof(buf), "%04d-%02d-%02dT%02d:%02d:%02d.%03dZ",
                   utc.tm_year + 1900, utc.tm_mon + 1, utc.tm_mday,

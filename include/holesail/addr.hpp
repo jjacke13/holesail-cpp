@@ -2,7 +2,6 @@
 
 #include <uv.h>
 
-#include <netinet/in.h>
 #include <string>
 
 namespace holesail {

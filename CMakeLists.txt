@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(holesail-cpp VERSION 0.2.3 LANGUAGES CXX)
+project(holesail-cpp VERSION 0.2.3 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,7 +7,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(HOLESAIL_BUILD_TESTS "Build the test suite" ON)
 
-# Two modes, mirroring hyperdht-cpp's own CMakeLists:
+option(HOLESAIL_FETCH_HYPERDHT "Build the pinned static HyperDHT dependency" ${WIN32})
+
+# Installed or explicitly supplied dependencies when fetching is disabled:
 #  1. Desktop POSIX — pkg-config finds everything (the nix devShell path).
 #  2. Cross-compile / Android — no pkg-config exists for the target, so every
 #     archive is passed in explicitly. Triggered by -DSODIUM_LIBRARY=..., the
@@ -18,7 +20,18 @@ option(HOLESAIL_BUILD_TESTS "Build the test suite" ON)
 #   UV_INCLUDE_DIR     / UV_LIBRARY
 #   HYPERDHT_INCLUDE_DIR (the dir holding hyperdht/hyperdht.h)
 #   HYPERDHT_LIBRARY   / UDX_LIBRARY
-if(NOT CMAKE_DISABLE_FIND_PACKAGE_PkgConfig AND NOT SODIUM_LIBRARY)
+if(HOLESAIL_FETCH_HYPERDHT)
+    include(FetchContent)
+    set(BUILD_SHARED_LIBS OFF)
+    set(HYPERDHT_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(hyperdht
+        GIT_REPOSITORY https://github.com/jjacke13/hyperdht-cpp.git
+        GIT_TAG 3e022ea75b638335bb833495b0257480c4e34346
+        GIT_SUBMODULES deps/libudx)
+    FetchContent_MakeAvailable(hyperdht)
+    # HyperDHT exports libuv and libsodium as public link dependencies.
+    set(HYPERDHT_TARGET hyperdht)
+elseif(NOT CMAKE_DISABLE_FIND_PACKAGE_PkgConfig AND NOT SODIUM_LIBRARY)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
     pkg_check_modules(UV REQUIRED IMPORTED_TARGET libuv)
@@ -74,7 +87,12 @@ target_include_directories(holesail_lib PUBLIC
     $<INSTALL_INTERFACE:include>)
 target_link_libraries(holesail_lib PUBLIC
     ${HYPERDHT_TARGET} ${SODIUM_TARGET} ${UV_TARGET})
-target_compile_options(holesail_lib PRIVATE -Wall -Wextra)
+if(MSVC)
+    target_compile_options(holesail_lib PRIVATE /W4 /utf-8)
+    target_compile_definitions(holesail_lib PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
+else()
+    target_compile_options(holesail_lib PRIVATE -Wall -Wextra)
+endif()
 target_include_directories(holesail_lib PRIVATE third_party/qrcodegen)
 
 # Every unit of the library, registered up front so a task that fills one of

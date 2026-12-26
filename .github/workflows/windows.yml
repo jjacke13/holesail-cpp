@@ -1,0 +1,84 @@
+name: Windows x86-64
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Fetch the pinned vcpkg baseline
+        shell: pwsh
+        run: |
+          $manifest = Get-Content vcpkg.json -Raw | ConvertFrom-Json
+          git -C "$env:VCPKG_INSTALLATION_ROOT" fetch --no-tags origin $manifest.'builtin-baseline'
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to fetch vcpkg baseline' }
+
+      - name: Build with clang-cl and the static MSVC runtime
+        shell: pwsh
+        run: |
+          $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
+          cmake -S . -B build -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_C_COMPILER=clang-cl `
+            -DCMAKE_CXX_COMPILER=clang-cl `
+            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows-static `
+            -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded `
+            -DHOLESAIL_FETCH_HYPERDHT=ON `
+            -DHYPERDHT_DEBUG=OFF `
+            -DHOLESAIL_BUILD_TESTS=OFF
+          if ($LASTEXITCODE -ne 0) { throw 'Configure failed' }
+          $include = 'build/vcpkg_installed/x64-windows-static/include'
+          $sodium = Get-Content "$include/sodium/version.h" -Raw
+          if ($sodium -notmatch 'SODIUM_VERSION_STRING\s+"1\.0\.22"') { throw 'Unexpected libsodium version' }
+          $uv = Get-Content "$include/uv/version.h" -Raw
+          foreach ($part in 'MAJOR 1', 'MINOR 51', 'PATCH 0') {
+            $name, $value = $part.Split(' ')
+            if ($uv -notmatch "UV_VERSION_$name\s+$value\b") { throw 'Unexpected libuv version' }
+          }
+          cmake --build build --target holesail --parallel
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+
+      - name: Check architecture, system DLLs and CLI startup
+        shell: pwsh
+        run: |
+          $exe = 'build/holesail.exe'
+          $headers = dumpbin /headers $exe
+          if ($LASTEXITCODE -ne 0 -or !($headers -match '8664 machine \(x64\)')) { throw 'Expected x64 PE' }
+          $imports = dumpbin /dependents $exe
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect dependencies' }
+          $dlls = $imports | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '\.dll$' }
+          if (!$dlls) { throw 'No DLL imports found' }
+          $system = @('kernel32.dll', 'advapi32.dll', 'user32.dll', 'ws2_32.dll',
+                      'iphlpapi.dll', 'userenv.dll', 'psapi.dll', 'shell32.dll',
+                      'ole32.dll', 'bcrypt.dll', 'ntdll.dll', 'dbghelp.dll',
+                      'crypt32.dll', 'secur32.dll', 'dnsapi.dll', 'winmm.dll')
+          foreach ($dll in $dlls) {
+            Write-Host $dll
+            if ($dll -notin $system) { throw "Unexpected dependency $dll" }
+          }
+          $version = & $exe --version
+          if ($LASTEXITCODE -ne 0 -or $version -ne (Get-Content vcpkg.json -Raw | ConvertFrom-Json).version) {
+            throw 'Unexpected CLI version'
+          }
+          $help = & $exe --help
+          if ($LASTEXITCODE -ne 0 -or !($help -match '--live')) { throw 'CLI help failed' }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  holesail.exe" | Set-Content build/holesail.exe.sha256 -Encoding ascii
+          Write-Host "SHA256 $hash"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: holesail-windows-x86_64
+          path: |
+            build/holesail.exe
+            build/holesail.exe.sha256
+          if-no-files-found: error

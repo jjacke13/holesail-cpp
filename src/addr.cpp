@@ -1,7 +1,5 @@
 #include "holesail/addr.hpp"
 
-#include <sys/socket.h>
-
 #include <cstdint>
 #include <cstring>
 
