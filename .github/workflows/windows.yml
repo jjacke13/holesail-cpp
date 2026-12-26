@@ -27,11 +27,22 @@ jobs:
       - name: Build with clang-cl and the static MSVC runtime
         shell: pwsh
         run: |
+          # MSVC 14.52 headers require Clang 22+, but the runner defaults to 20.
+          $installer = "$env:RUNNER_TEMP/LLVM-22.1.8-win64.exe"
+          curl.exe -fL --retry 3 -o $installer https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-win64.exe
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $installer -Algorithm SHA256).Hash -ne '16e5709785fef73c854646241c4a92c5cd574318d1b33c63330dd7721903e55c') {
+            throw 'LLVM download or checksum failed'
+          }
+          $install = Start-Process $installer -ArgumentList '/S', "/D=$env:RUNNER_TEMP\llvm22" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw 'LLVM install failed' }
+          $clang = "$env:RUNNER_TEMP/llvm22/bin/clang-cl.exe"
+          & $clang --version
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot run clang-cl' }
           $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
           cmake -S . -B build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
-            -DCMAKE_C_COMPILER=clang-cl `
-            -DCMAKE_CXX_COMPILER=clang-cl `
+            "-DCMAKE_C_COMPILER=$clang" `
+            "-DCMAKE_CXX_COMPILER=$clang" `
             "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=x64-windows-static `
             -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded `
