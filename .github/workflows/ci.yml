@@ -38,17 +38,6 @@ jobs:
 
       - uses: DeterminateSystems/nix-installer-action@v22
 
-      - uses: nix-community/cache-nix-action@v7
-        with:
-          primary-key: nix-${{ runner.os }}-test-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-test-
-          gc-max-store-size-linux: 2G
-          purge: true
-          purge-prefixes: nix-${{ runner.os }}-test-
-          purge-created: 0
-          purge-last-accessed: P7D
-          purge-primary-key: never
-
       - name: Configure and build
         run: |
           nix develop --command bash -c '
@@ -83,20 +72,6 @@ jobs:
       - uses: actions/checkout@v7
 
       - uses: DeterminateSystems/nix-installer-action@v22
-
-      - uses: nix-community/cache-nix-action@v7
-        with:
-          primary-key: nix-${{ runner.os }}-static-${{ matrix.arch }}-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-static-${{ matrix.arch }}-
-          # Larger than the test lane: a musl cross toolchain is a big closure,
-          # and GitHub caps a repo at 10 GB across ALL caches. If the lanes start
-          # evicting each other, drop this before touching anything else.
-          gc-max-store-size-linux: 4G
-          purge: true
-          purge-prefixes: nix-${{ runner.os }}-static-${{ matrix.arch }}-
-          purge-created: 0
-          purge-last-accessed: P7D
-          purge-primary-key: never
 
       - name: Build
         run: nix build .#holesail-${{ matrix.arch }}-static

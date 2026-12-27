@@ -33,12 +33,6 @@ jobs:
 
       - uses: DeterminateSystems/nix-installer-action@v22
 
-      - uses: nix-community/cache-nix-action@v7
-        with:
-          primary-key: nix-${{ runner.os }}-static-${{ matrix.arch }}-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-static-${{ matrix.arch }}-
-          gc-max-store-size-linux: 4G
-
       - name: Resolve the version
         id: v
         run: |
