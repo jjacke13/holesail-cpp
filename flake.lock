@@ -29,14 +29,14 @@
         "nixpkgs-esp-dev": "nixpkgs-esp-dev"
       },
       "locked": {
-        "lastModified": 1795021102,
-        "narHash": "sha256-7miHc2G/6xJFJA2CXPvFFZWWyey9EiSTZUROP9/FtOc=",
+        "lastModified": 1798364234,
+        "narHash": "sha256-jL9kO5dYnA9nBkGsejqqKRuWTtHDx7uYMbmP2+5tTR4=",
         "type": "tarball",
-        "url": "https://api.github.com/repos/jjacke13/hyperdht-cpp/tarball/3e022ea75b638335bb833495b0257480c4e34346"
+        "url": "https://api.github.com/repos/jjacke13/hyperdht-cpp/tarball/8a0ca87eff100197e973bfef468c2981b3e92171"
       },
       "original": {
         "type": "tarball",
-        "url": "https://api.github.com/repos/jjacke13/hyperdht-cpp/tarball/3e022ea75b638335bb833495b0257480c4e34346"
+        "url": "https://api.github.com/repos/jjacke13/hyperdht-cpp/tarball/8a0ca87eff100197e973bfef468c2981b3e92171"
       }
     },
     "libsodium": {

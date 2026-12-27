@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(holesail-cpp VERSION 0.2.3 LANGUAGES C CXX)
+project(holesail-cpp VERSION 0.2.4 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,7 +26,7 @@ if(HOLESAIL_FETCH_HYPERDHT)
     set(HYPERDHT_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     FetchContent_Declare(hyperdht
         GIT_REPOSITORY https://github.com/jjacke13/hyperdht-cpp.git
-        GIT_TAG 3e022ea75b638335bb833495b0257480c4e34346
+        GIT_TAG 8a0ca87eff100197e973bfef468c2981b3e92171
         GIT_SUBMODULES deps/libudx)
     FetchContent_MakeAvailable(hyperdht)
     # HyperDHT exports libuv and libsodium as public link dependencies.
